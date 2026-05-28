@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOD Designer — Générateur intelligent de WOD</title>
+<meta name="description" content="Générateur intelligent de Workout of the Day : objectifs du jour, équilibrage des filières et périodisation long terme. Bilingue FR/EN.">
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2a3340;
+  --txt:#e6edf3; --muted:#8b98a9; --accent:#10b981; --accent2:#0ea5a4;
+  --warn:#f59e0b; --danger:#ef4444; --chip:#21303f; --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 80px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;font-size:20px;color:#04110c}
+h1{font-size:22px;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:13px}
+.langtoggle{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+.langtoggle button{background:transparent;color:var(--muted);border:0;padding:7px 14px;cursor:pointer;font-weight:700;font-size:13px}
+.langtoggle button.active{background:var(--accent);color:#04110c}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.panel h2{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;font-weight:700}
+select,input[type=range]{width:100%}
+select{background:var(--panel2);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);border:1px solid var(--border);color:var(--txt);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer;user-select:none;transition:.15s}
+.chip.on{background:var(--accent);color:#04110c;border-color:var(--accent);font-weight:700}
+.rangeval{font-weight:700;color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04110c;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;margin-top:4px;transition:.15s}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--panel2);color:var(--txt);border:1px solid var(--border);margin-top:10px}
+.wod{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px;min-height:320px}
+.wodhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:16px;flex-wrap:wrap}
+.wodtitle{font-size:20px;font-weight:800}
+.badge{display:inline-block;background:var(--chip);border:1px solid var(--border);color:var(--accent);font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px;margin-right:6px}
+.meta{color:var(--muted);font-size:13px;margin-top:4px}
+.block{margin-bottom:18px}
+.block h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);margin-bottom:8px}
+.fmt{background:var(--panel2);border-left:3px solid var(--accent);padding:10px 14px;border-radius:8px;font-weight:700;margin-bottom:10px}
+.mv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--border);font-size:15px}
+.mv:last-child{border-bottom:0}
+.mv .reps{color:var(--accent);font-weight:700;white-space:nowrap}
+.mv .pat{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.scalebox{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--muted)}
+.scalebox b{color:var(--txt)}
+.empty{display:grid;place-items:center;height:300px;color:var(--muted);text-align:center}
+.empty .big{font-size:46px;margin-bottom:10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11px;background:var(--chip);border:1px solid var(--border);padding:3px 8px;border-radius:6px;color:var(--muted)}
+.balance{margin-top:14px;font-size:12px;color:var(--muted)}
+.bar{height:7px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:4px 0 9px}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
+.histwrap{margin-top:14px}
+.histitem{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 0;border-bottom:1px dashed var(--border)}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:700}
+.note{font-size:12px;color:var(--warn);margin-top:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);padding:8px 12px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">W</div>
+      <div>
+        <h1 data-i18n="title">WOD Designer</h1>
+        <div class="sub" data-i18n="tagline">Générateur intelligent · objectifs du jour & périodisation</div>
+      </div>
+    </div>
+    <div class="langtoggle">
+      <button id="lang-fr" class="active" onclick="setLang('fr')">FR</button>
+      <button id="lang-en" onclick="setLang('en')">EN</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- PANEL CONTROLES -->
+    <div class="panel">
+      <h2>⚙️ <span data-i18n="paramTitle">Paramètres du jour</span></h2>
+
+      <div class="field">
+        <label data-i18n="goalLabel">Objectif principal du jour</label>
+        <select id="goal"></select>
+      </div>
+
+      <div class="field">
+        <label data-i18n="levelLabel">Niveau</label>
+        <select id="level"></select>
+      </div>
+
+      <div class="field">
+        <label><span data-i18n="durationLabel">Durée disponible</span> : <span class="rangeval" id="durVal">20</span> min</label>
+        <input type="range" id="duration" min="6" max="45" step="1" value="20">
+      </div>
+
+      <div class="field">
+        <label data-i18n="formatLabel">Format imposé (optionnel)</label>
+        <select id="format"></select>
+      </div>
+
+      <div class="field">
+        <label data-i18n="equipLabel">Matériel disponible</label>
+        <div class="chips" id="equip"></div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="phaseLabel">Phase de périodisation (long terme)</label>
+        <select id="phase"></select>
+        <div class="note" id="phaseHint"></div>
+      </div>
+
+      <button class="btn" onclick="generate()" data-i18n="genBtn">Générer le WOD</button>
+      <button class="btn secondary" onclick="resetHistory()" data-i18n="resetBtn">Réinitialiser l'historique d'équilibrage</button>
+
+      <div class="histwrap" id="histwrap" style="display:none">
+        <details>
+          <summary data-i18n="histTitle">Historique récent (équilibrage)</summary>
+          <div id="histlist"></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- PANEL RESULTAT -->
+    <div class="wod" id="result">
+      <div class="empty">
+        <div>
+          <div class="big">🏋️</div>
+          <div data-i18n="emptyMsg">Choisissez vos paramètres et générez votre WOD du jour.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span data-i18n="footer">WOD Designer · outil open-source · équilibrage filières & périodisation. À adapter selon votre niveau et avis médical.</span>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   WOD DESIGNER — moteur de génération
+   Données : mouvements catégorisés par pattern moteur + filière énergétique
+   ========================================================================= */
+
+// Patterns moteurs (équilibrage anti-surcharge)
+// squat, hinge, push, pull, core, locomotion, olympic
+// Filières : phosphagene (force/puissance courte), glycolytique (métcon mi-durée), aerobie (endurance)
+
+const MOVES = [
+  // name FR / EN, pattern, equip(s), tags, base reps unit
+  {fr:"Air Squat",en:"Air Squat",pat:"squat",eq:["bodyweight"],sys:"aerobie",unit:"reps",load:false},
+  {fr:"Goblet Squat",en:"Goblet Squat",pat:"squat",eq:["dumbbell","kettlebell"],sys:"glycolytique",unit:"reps",load:true},
+  {fr:"Front Squat",en:"Front Squat",pat:"squat",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Back Squat",en:"Back Squat",pat:"squat",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Overhead Squat",en:"Overhead Squat",pat:"squat",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Pistol (squat unilatéral)",en:"Pistol Squat",pat:"squat",eq:["bodyweight"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Wall Ball",en:"Wall Ball",pat:"squat",eq:["wallball"],sys:"glycolytique",unit:"reps",load:true},
+
+  {fr:"Deadlift",en:"Deadlift",pat:"hinge",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Sumo Deadlift High Pull",en:"Sumo Deadlift High Pull",pat:"hinge",eq:["barbell","kettlebell"],sys:"glycolytique",unit:"reps",load:true},
+  {fr:"Kettlebell Swing",en:"Kettlebell Swing",pat:"hinge",eq:["kettlebell"],sys:"glycolytique",unit:"reps",load:true},
+  {fr:"Romanian Deadlift",en:"Romanian Deadlift",pat:"hinge",eq:["barbell","dumbbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Good Morning",en:"Good Morning",pat:"hinge",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+
+  {fr:"Push-up",en:"Push-up",pat:"push",eq:["bodyweight"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Strict Press",en:"Strict Press",pat:"push",eq:["barbell","dumbbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Push Press",en:"Push Press",pat:"push",eq:["barbell","dumbbell"],sys:"glycolytique",unit:"reps",load:true},
+  {fr:"Push Jerk",en:"Push Jerk",pat:"push",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Handstand Push-up",en:"Handstand Push-up",pat:"push",eq:["bodyweight","wall"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Dips aux anneaux",en:"Ring Dips",pat:"push",eq:["rings"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Thruster",en:"Thruster",pat:"push",eq:["barbell","dumbbell"],sys:"glycolytique",unit:"reps",load:true},
+
+  {fr:"Tractions strictes",en:"Strict Pull-up",pat:"pull",eq:["pullupbar"],sys:"phosphagene",unit:"reps",load:false},
+  {fr:"Kipping Pull-up",en:"Kipping Pull-up",pat:"pull",eq:["pullupbar"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Chest-to-bar",en:"Chest-to-bar",pat:"pull",eq:["pullupbar"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Muscle-up aux anneaux",en:"Ring Muscle-up",pat:"pull",eq:["rings"],sys:"phosphagene",unit:"reps",load:false},
+  {fr:"Bent-over Row",en:"Bent-over Row",pat:"pull",eq:["barbell","dumbbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Ring Row",en:"Ring Row",pat:"pull",eq:["rings"],sys:"glycolytique",unit:"reps",load:false},
+
+  {fr:"Sit-up",en:"Sit-up",pat:"core",eq:["bodyweight"],sys:"aerobie",unit:"reps",load:false},
+  {fr:"Toes-to-bar",en:"Toes-to-bar",pat:"core",eq:["pullupbar"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Hollow Hold",en:"Hollow Hold",pat:"core",eq:["bodyweight"],sys:"aerobie",unit:"sec",load:false},
+  {fr:"Planche",en:"Plank Hold",pat:"core",eq:["bodyweight"],sys:"aerobie",unit:"sec",load:false},
+  {fr:"V-up",en:"V-up",pat:"core",eq:["bodyweight"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Russian Twist",en:"Russian Twist",pat:"core",eq:["dumbbell","kettlebell","bodyweight"],sys:"glycolytique",unit:"reps",load:false},
+
+  {fr:"Burpee",en:"Burpee",pat:"locomotion",eq:["bodyweight"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Double-unders (corde)",en:"Double-unders",pat:"locomotion",eq:["jumprope"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Box Jump",en:"Box Jump",pat:"locomotion",eq:["box"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Course à pied",en:"Run",pat:"locomotion",eq:["run"],sys:"aerobie",unit:"meters",load:false},
+  {fr:"Rameur (Row)",en:"Row (erg)",pat:"locomotion",eq:["rower"],sys:"aerobie",unit:"meters",load:false},
+  {fr:"Assault Bike",en:"Assault Bike",pat:"locomotion",eq:["bike"],sys:"aerobie",unit:"cal",load:false},
+  {fr:"SkiErg",en:"SkiErg",pat:"locomotion",eq:["ski"],sys:"aerobie",unit:"cal",load:false},
+  {fr:"Walking Lunge",en:"Walking Lunge",pat:"locomotion",eq:["bodyweight","dumbbell","barbell"],sys:"glycolytique",unit:"reps",load:false},
+  {fr:"Bear Crawl",en:"Bear Crawl",pat:"locomotion",eq:["bodyweight"],sys:"aerobie",unit:"meters",load:false},
+
+  {fr:"Clean (épaulé)",en:"Clean",pat:"olympic",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Power Clean",en:"Power Clean",pat:"olympic",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Snatch (arraché)",en:"Snatch",pat:"olympic",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Power Snatch",en:"Power Snatch",pat:"olympic",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Clean & Jerk",en:"Clean & Jerk",pat:"olympic",eq:["barbell"],sys:"phosphagene",unit:"reps",load:true},
+  {fr:"Dumbbell Snatch",en:"Dumbbell Snatch",pat:"olympic",eq:["dumbbell"],sys:"glycolytique",unit:"reps",load:true}
+];
+
+// Formats CrossFit
+const FORMATS = {
+  amrap:{fr:"AMRAP",en:"AMRAP",desc_fr:"Autant de tours que possible dans le temps imparti",desc_en:"As Many Rounds As Possible in the time cap"},
+  fortime:{fr:"For Time",en:"For Time",desc_fr:"Compléter le travail le plus vite possible",desc_en:"Complete the work as fast as possible"},
+  emom:{fr:"EMOM",en:"EMOM",desc_fr:"Une tâche au début de chaque minute",desc_en:"Every Minute On the Minute"},
+  tabata:{fr:"Tabata",en:"Tabata",desc_fr:"8 × (20s effort / 10s repos)",desc_en:"8 × (20s work / 10s rest)"},
+  chipper:{fr:"Chipper",en:"Chipper",desc_fr:"Une longue liste de mouvements à enchaîner une seule fois",desc_en:"A long list of movements done once, top to bottom"},
+  rounds:{fr:"Rounds For Time",en:"Rounds For Time",desc_fr:"X tours d'un couplet/triplet pour le temps",desc_en:"X rounds of a couplet/triplet for time"},
+  strength:{fr:"Force (séries)",en:"Strength (sets)",desc_fr:"Schéma de séries lourdes (ex. 5×5)",desc_en:"Heavy set scheme (e.g. 5×5)"}
+};
+
+// Objectifs -> systèmes prioritaires + formats préférés + patterns favorisés
+const GOALS = {
+  force:      {sys:["phosphagene"], fmts:["strength","emom","rounds"], pats:["squat","hinge","olympic","push"]},
+  metcon:     {sys:["glycolytique","aerobie"], fmts:["amrap","fortime","rounds","chipper"], pats:["locomotion","push","squat","pull","core"]},
+  gym:        {sys:["glycolytique","phosphagene"], fmts:["emom","amrap","rounds"], pats:["pull","push","core"]},
+  hypertrophie:{sys:["glycolytique","phosphagene"], fmts:["strength","rounds","emom"], pats:["push","pull","squat","hinge"]},
+  technique:  {sys:["phosphagene"], fmts:["emom","strength"], pats:["olympic","squat","push"]},
+  endurance:  {sys:["aerobie"], fmts:["fortime","amrap","rounds"], pats:["locomotion","core","squat"]},
+  recup:      {sys:["aerobie"], fmts:["emom","amrap"], pats:["locomotion","core","squat"]}
+};
+
+// Phases de périodisation : modulent volume / intensité
+const PHASES = {
+  none:    {volMul:1.0, intMul:1.0},
+  base:    {volMul:1.15, intMul:0.85},   // accumulation, volume haut
+  build:   {volMul:1.0, intMul:1.0},     // intensification
+  peak:    {volMul:0.8, intMul:1.15},    // affûtage, intensité haute
+  deload:  {volMul:0.6, intMul:0.7}      // récupération
+};
+
+// Equipements proposés
+const EQUIP = [
+  {id:"bodyweight",fr:"Poids du corps",en:"Bodyweight",default:true},
+  {id:"barbell",fr:"Barre olympique",en:"Barbell",default:true},
+  {id:"dumbbell",fr:"Haltères",en:"Dumbbells",default:true},
+  {id:"kettlebell",fr:"Kettlebell",en:"Kettlebell",default:true},
+  {id:"pullupbar",fr:"Barre de traction",en:"Pull-up bar",default:true},
+  {id:"rings",fr:"Anneaux",en:"Rings",default:false},
+  {id:"box",fr:"Box",en:"Plyo box",default:true},
+  {id:"rower",fr:"Rameur",en:"Rower",default:false},
+  {id:"bike",fr:"Assault bike",en:"Assault bike",default:false},
+  {id:"ski",fr:"SkiErg",en:"SkiErg",default:false},
+  {id:"jumprope",fr:"Corde à sauter",en:"Jump rope",default:true},
+  {id:"wallball",fr:"Wall ball",en:"Wall ball",default:false},
+  {id:"run",fr:"Espace course",en:"Run space",default:true},
+  {id:"wall",fr:"Mur (HSPU)",en:"Wall (HSPU)",default:true}
+];
+
+/* ----------------------- i18n ----------------------- */
+const I18N = {
+  fr:{
+    title:"WOD Designer", tagline:"Générateur intelligent · objectifs du jour & périodisation",
+    paramTitle:"Paramètres du jour", goalLabel:"Objectif principal du jour", levelLabel:"Niveau",
+    durationLabel:"Durée disponible", formatLabel:"Format imposé (optionnel)", equipLabel:"Matériel disponible",
+    phaseLabel:"Phase de périodisation (long terme)", genBtn:"Générer le WOD",
+    resetBtn:"Réinitialiser l'historique d'équilibrage", histTitle:"Historique récent (équilibrage)",
+    emptyMsg:"Choisissez vos paramètres et générez votre WOD du jour.",
+    footer:"WOD Designer · outil open-source · équilibrage filières & périodisation. À adapter selon votre niveau et avis médical.",
+    goals:{force:"Force / Puissance",metcon:"Métcon / Cardio",gym:"Gymnastique",hypertrophie:"Hypertrophie",technique:"Technique (haltéro)",endurance:"Endurance",recup:"Récupération active"},
+    levels:{deb:"Débutant",inter:"Intermédiaire",rx:"RX / Avancé"},
+    fmtAuto:"Auto (selon objectif)",
+    phases:{none:"Aucune (one-shot)",base:"Base / Accumulation",build:"Construction / Intensification",peak:"Affûtage / Peak",deload:"Décharge / Deload"},
+    phaseHints:{none:"Pas de modulation : WOD ponctuel.",base:"Volume élevé, intensité modérée — on construit la capacité de travail.",build:"Équilibre volume/intensité — montée en charge.",peak:"Volume réduit, intensité haute — on affûte pour la performance.",deload:"Volume et intensité réduits — récupération et régénération."},
+    warmup:"Échauffement", strengthBlk:"Bloc force", metconBlk:"WOD", scaleTitle:"Conseils de scaling",
+    timeCap:"Time cap", rounds:"tours", min:"min", sec:"s", balanceTitle:"Équilibrage des patterns moteurs (7 derniers WOD)",
+    sysBalance:"Filière énergétique dominante", export:"Copier le WOD", copied:"Copié !",
+    regen:"Régénérer", newSeed:"Variante", cooldown:"Retour au calme",
+    scaleDeb:"Réduire les charges (40-50%), substituer les mouvements complexes (muscle-up → ring row ; HSPU → pike push-up), allonger le time cap.",
+    scaleInter:"Charges modérées (60-70%), scaler le volume si besoin, garder la technique propre.",
+    scaleRx:"Charges prescrites (RX), exécution stricte des standards de mouvement."
+  },
+  en:{
+    title:"WOD Designer", tagline:"Smart generator · daily goals & periodization",
+    paramTitle:"Daily parameters", goalLabel:"Main goal of the day", levelLabel:"Level",
+    durationLabel:"Available time", formatLabel:"Forced format (optional)", equipLabel:"Available equipment",
+    phaseLabel:"Periodization phase (long term)", genBtn:"Generate WOD",
+    resetBtn:"Reset balancing history", histTitle:"Recent history (balancing)",
+    emptyMsg:"Pick your parameters and generate today's WOD.",
+    footer:"WOD Designer · open-source tool · energy-system & periodization balancing. Adapt to your level and medical advice.",
+    goals:{force:"Strength / Power",metcon:"Metcon / Cardio",gym:"Gymnastics",hypertrophie:"Hypertrophy",technique:"Technique (oly)",endurance:"Endurance",recup:"Active recovery"},
+    levels:{deb:"Beginner",inter:"Intermediate",rx:"RX / Advanced"},
+    fmtAuto:"Auto (based on goal)",
+    phases:{none:"None (one-shot)",base:"Base / Accumulation",build:"Build / Intensification",peak:"Peak / Taper",deload:"Deload"},
+    phaseHints:{none:"No modulation: one-off WOD.",base:"High volume, moderate intensity — building work capacity.",build:"Balanced volume/intensity — ramping up.",peak:"Lower volume, high intensity — sharpening for performance.",deload:"Reduced volume and intensity — recovery and regeneration."},
+    warmup:"Warm-up", strengthBlk:"Strength block", metconBlk:"WOD", scaleTitle:"Scaling advice",
+    timeCap:"Time cap", rounds:"rounds", min:"min", sec:"s", balanceTitle:"Movement-pattern balance (last 7 WODs)",
+    sysBalance:"Dominant energy system", export:"Copy WOD", copied:"Copied!",
+    regen:"Regenerate", newSeed:"Variation", cooldown:"Cool-down",
+    scaleDeb:"Reduce loads (40-50%), substitute complex movements (muscle-up → ring row; HSPU → pike push-up), extend time cap.",
+    scaleInter:"Moderate loads (60-70%), scale volume if needed, keep technique clean.",
+    scaleRx:"Prescribed loads (RX), strict movement standards."
+  }
+};
+
+let LANG="fr";
+let lastWod=null;
+
+/* ----------------------- init UI ----------------------- */
+function fill(){
+  const t=I18N[LANG];
+  // goals
+  const g=document.getElementById('goal'); g.innerHTML="";
+  Object.keys(GOALS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=t.goals[k];g.appendChild(o);});
+  // level
+  const lv=document.getElementById('level'); lv.innerHTML="";
+  [["deb",t.levels.deb],["inter",t.levels.inter],["rx",t.levels.rx]].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;lv.appendChild(o);});
+  document.getElementById('level').value="inter";
+  // format
+  const f=document.getElementById('format'); f.innerHTML="";
+  const auto=document.createElement('option');auto.value="auto";auto.textContent=t.fmtAuto;f.appendChild(auto);
+  Object.keys(FORMATS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=FORMATS[k][LANG];f.appendChild(o);});
+  // phase
+  const p=document.getElementById('phase'); p.innerHTML="";
+  Object.keys(PHASES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=t.phases[k];p.appendChild(o);});
+  updatePhaseHint();
+  // equip
+  const eq=document.getElementById('equip'); eq.innerHTML="";
+  EQUIP.forEach(e=>{
+    const c=document.createElement('div');c.className="chip"+(e.default?" on":"");c.dataset.id=e.id;c.textContent=e[LANG];
+    c.onclick=()=>c.classList.toggle('on');eq.appendChild(c);
+  });
+  // static i18n
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n');if(t[k])el.textContent=t[k];});
+  renderHist();
+}
+
+function updatePhaseHint(){
+  const ph=document.getElementById('phase').value;
+  document.getElementById('phaseHint').textContent=I18N[LANG].phaseHints[ph];
+}
+
+function setLang(l){
+  LANG=l;
+  document.documentElement.lang=l;
+  document.getElementById('lang-fr').classList.toggle('active',l==='fr');
+  document.getElementById('lang-en').classList.toggle('active',l==='en');
+  const gv=document.getElementById('goal').value, lvv=document.getElementById('level').value,
+        fv=document.getElementById('format').value, pv=document.getElementById('phase').value;
+  const eqsel=[...document.querySelectorAll('#equip .chip.on')].map(c=>c.dataset.id);
+  fill();
+  document.getElementById('goal').value=gv;document.getElementById('level').value=lvv;
+  document.getElementById('format').value=fv;document.getElementById('phase').value=pv;
+  document.querySelectorAll('#equip .chip').forEach(c=>c.classList.toggle('on',eqsel.includes(c.dataset.id)));
+  updatePhaseHint();
+  if(lastWod) renderWod(lastWod);
+}
+
+document.addEventListener('input',e=>{
+  if(e.target.id==='duration')document.getElementById('durVal').textContent=e.target.value;
+  if(e.target.id==='phase')updatePhaseHint();
+});
+
+/* ----------------------- équilibrage / historique ----------------------- */
+function getHist(){try{return JSON.parse(localStorage.getItem('wod_hist')||'[]');}catch(e){return [];}}
+function pushHist(pats,sys){
+  let h=getHist(); h.push({pats,sys,t:Date.now()}); if(h.length>7)h=h.slice(-7);
+  localStorage.setItem('wod_hist',JSON.stringify(h)); renderHist();
+}
+function resetHistory(){localStorage.removeItem('wod_hist');renderHist();}
+function patternFatigue(){ // somme par pattern sur l'historique => pénalité
+  const h=getHist(); const f={};
+  h.forEach((w,i)=>{const recency=(i+1)/h.length; (w.pats||[]).forEach(p=>{f[p]=(f[p]||0)+recency;});});
+  return f;
+}
+function renderHist(){
+  const h=getHist(); const wrap=document.getElementById('histwrap'),list=document.getElementById('histlist');
+  if(!h.length){wrap.style.display='none';return;}
+  wrap.style.display='block'; list.innerHTML="";
+  h.slice().reverse().forEach(w=>{
+    const d=new Date(w.t); const div=document.createElement('div');div.className='histitem';
+    div.innerHTML=`<span>${d.toLocaleDateString(LANG)}</span><span>${(w.pats||[]).join(', ')} · ${w.sys||''}</span>`;
+    list.appendChild(div);
+  });
+}
+
+/* ----------------------- moteur ----------------------- */
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function selectMoves(goal,equip,count,sysPriority){
+  const fatigue=patternFatigue();
+  let pool=MOVES.filter(m=>m.eq.some(e=>equip.includes(e)));
+  if(!pool.length)pool=MOVES.filter(m=>m.eq.includes("bodyweight"));
+  // score : préférence système objectif + faible fatigue pattern + alignement patterns objectif
+  const goalPats=GOALS[goal].pats;
+  function score(m){
+    let s=Math.random()*0.5;
+    if(sysPriority.includes(m.sys))s+=1.2;
+    if(goalPats.includes(m.pat))s+=0.8;
+    s-=(fatigue[m.pat]||0)*0.5; // équilibrage : pénalise patterns récents
+    return s;
+  }
+  const chosen=[]; const usedPats=[];
+  const sorted=pool.map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s);
+  for(const {m} of sorted){
+    if(chosen.length>=count)break;
+    // limiter répétition d'un même pattern dans le WOD
+    const patCount=usedPats.filter(p=>p===m.pat).length;
+    if(patCount>=2)continue;
+    if(chosen.some(c=>c.fr===m.fr))continue;
+    chosen.push(m); usedPats.push(m.pat);
+  }
+  return shuffle(chosen);
+}
+
+function repScheme(move,level,intMul,volMul){
+  const lvFactor=level==='deb'?0.7:level==='rx'?1.15:1.0;
+  let base;
+  switch(move.unit){
+    case "meters": base=pick([200,400,400,500]); return Math.round(base*volMul/50)*50;
+    case "cal": base=pick([10,12,15,15,18]); return Math.max(6,Math.round(base*volMul*lvFactor));
+    case "sec": base=pick([20,30,30,40]); return Math.round(base*volMul/5)*5;
+    default:
+      base = move.load? pick([8,9,10,12,12,15]) : pick([10,12,15,15,20,21]);
+      return Math.max(3,Math.round(base*volMul*lvFactor));
+  }
+}
+function unitLabel(move,val){
+  const t=I18N[LANG];
+  if(move.unit==="meters")return val+" m";
+  if(move.unit==="cal")return val+" cal";
+  if(move.unit==="sec")return val+" "+t.sec;
+  return val;
+}
+
+function chooseFormat(goal,forced,duration){
+  if(forced&&forced!=='auto')return forced;
+  const cands=GOALS[goal].fmts.slice();
+  if(duration<=10 && cands.includes('tabata') )return pick(['tabata','emom','amrap']);
+  return pick(cands);
+}
+
+function buildWorkout(){
+  const goal=document.getElementById('goal').value;
+  const level=document.getElementById('level').value;
+  const duration=+document.getElementById('duration').value;
+  const forcedFmt=document.getElementById('format').value;
+  const phase=document.getElementById('phase').value;
+  const equip=[...document.querySelectorAll('#equip .chip.on')].map(c=>c.dataset.id);
+  const ph=PHASES[phase];
+  const sysPriority=GOALS[goal].sys;
+
+  let fmt=chooseFormat(goal,forcedFmt,duration);
+  // tabata only short
+  if(fmt==='tabata'&&duration>14)fmt=pick(['amrap','rounds','emom']);
+
+  // nb mouvements selon format/durée
+  let count;
+  if(fmt==='strength')count=1;
+  else if(fmt==='tabata')count=pick([1,2]);
+  else if(fmt==='emom')count=pick([2,3]);
+  else if(fmt==='chipper')count=Math.min(6,Math.max(4,Math.round(duration/4)));
+  else count=duration<=12?2:(duration<=22?3:pick([3,4]));
+
+  let moves=selectMoves(goal,equip,count,sysPriority);
+  if(!moves.length){return null;}
+
+  const movesOut=moves.map(m=>{
+    const reps=repScheme(m,level,ph.intMul,ph.volMul);
+    return {move:m,reps};
+  });
+
+  // structure du WOD
+  let structure={fmt,duration,detail:""};
+  if(fmt==='amrap'){structure.detail=`AMRAP ${duration} ${I18N[LANG].min}`;}
+  else if(fmt==='emom'){const slots=Math.min(duration,count*Math.max(3,Math.round(duration/count)));structure.detail=`EMOM ${duration} ${I18N[LANG].min}`;}
+  else if(fmt==='tabata'){structure.detail=`Tabata · 8 × (20s / 10s)`;}
+  else if(fmt==='fortime'){structure.detail=`For Time · cap ${duration} ${I18N[LANG].min}`;}
+  else if(fmt==='rounds'){const r=level==='rx'?5:level==='deb'?3:4;structure.rounds=r;structure.detail=`${r} ${I18N[LANG].rounds} For Time · cap ${duration} ${I18N[LANG].min}`;}
+  else if(fmt==='chipper'){structure.detail=`Chipper · For Time · cap ${duration} ${I18N[LANG].min}`;}
+  else if(fmt==='strength'){const scheme=level==='deb'?"5×5":level==='rx'?pick(["5×3","3×5","build to heavy 3"]):"5×5";structure.scheme=scheme;structure.detail=`${I18N[LANG].strengthBlk} · ${scheme}`;}
+
+  // dominant system
+  const sysCount={}; moves.forEach(m=>sysCount[m.sys]=(sysCount[m.sys]||0)+1);
+  const domSys=Object.keys(sysCount).sort((a,b)=>sysCount[b]-sysCount[a])[0];
+
+  const wod={goal,level,duration,phase,fmt,structure,movesOut,
+             pats:moves.map(m=>m.pat),domSys};
+  return wod;
+}
+
+function buildWarmup(){
+  return LANG==='fr'
+    ?["3 min cardio léger (corde, rameur ou course)","Mobilité hanches & épaules 2 min","2 tours : 10 air squats, 8 push-ups, 6 ring rows / bandes"]
+    :["3 min easy cardio (rope, row or run)","Hip & shoulder mobility 2 min","2 rounds: 10 air squats, 8 push-ups, 6 ring rows / band"];
+}
+function buildCooldown(){
+  return LANG==='fr'
+    ?["3-5 min marche / respiration nasale","Étirements ciblés des groupes sollicités 3 min"]
+    :["3-5 min walk / nasal breathing","Targeted stretching of worked groups 3 min"];
+}
+
+/* ----------------------- rendu ----------------------- */
+function generate(){
+  const w=buildWorkout();
+  if(!w){document.getElementById('result').innerHTML=`<div class="empty"><div>⚠️<br>${LANG==='fr'?'Sélectionnez au moins du matériel.':'Select at least some equipment.'}</div></div>`;return;}
+  lastWod=w;
+  pushHist(w.pats,w.domSys);
+  renderWod(w);
+}
+
+function renderWod(w){
+  const t=I18N[LANG];
+  const goalName=t.goals[w.goal], lvName=t.levels[w.level];
+  const fmtName=FORMATS[w.fmt][LANG], fmtDesc=FORMATS[w.fmt]["desc_"+LANG];
+  const scaleTxt=w.level==='deb'?t.scaleDeb:w.level==='rx'?t.scaleRx:t.scaleInter;
+
+  let movesHtml=w.movesOut.map(o=>{
+    const name=o.move[LANG]; const reps=unitLabel(o.move,o.reps);
+    const prefix=(w.fmt==='strength')?w.structure.scheme:reps;
+    return `<div class="mv"><div>${name}<div class="pat">${o.move.pat} · ${o.move.sys}</div></div><div class="reps">${prefix}</div></div>`;
+  }).join("");
+
+  // balance bars
+  const fatigue=patternFatigue(); const maxF=Math.max(1,...Object.values(fatigue));
+  const allPats=["squat","hinge","push","pull","core","locomotion","olympic"];
+  let balHtml=allPats.map(p=>{
+    const v=(fatigue[p]||0); const pct=Math.round(v/maxF*100);
+    return `<div>${p} <span style="float:right;color:var(--muted)">${v.toFixed(1)}</span><div class="bar"><span style="width:${pct}%"></span></div></div>`;
+  }).join("");
+
+  const phaseName = w.phase!=='none'? `<span class="badge">${t.phases[w.phase]}</span>`:"";
+
+  document.getElementById('result').innerHTML=`
+    <div class="wodhead">
+      <div>
+        <div class="wodtitle">${goalName}</div>
+        <div class="meta">${lvName} · ${w.duration} ${t.min}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge">${fmtName}</span>${phaseName}
+        <div class="meta">${fmtDesc}</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>${t.warmup}</h3>
+      ${buildWarmup().map(x=>`<div class="mv"><div>${x}</div></div>`).join("")}
+    </div>
+
+    <div class="block">
+      <h3>${t.metconBlk}</h3>
+      <div class="fmt">${w.structure.detail}</div>
+      ${movesHtml}
+      <div class="tags">
+        <span class="tag">${t.sysBalance}: ${w.domSys}</span>
+        <span class="tag">${w.pats.join(' · ')}</span>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>${t.cooldown}</h3>
+      ${buildCooldown().map(x=>`<div class="mv"><div>${x}</div></div>`).join("")}
+    </div>
+
+    <div class="block">
+      <h3>${t.scaleTitle}</h3>
+      <div class="scalebox">${scaleTxt}</div>
+    </div>
+
+    <div class="balance">
+      <h3 style="color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">${t.balanceTitle}</h3>
+      ${balHtml}
+    </div>
+
+    <div class="row" style="margin-top:14px;gap:10px">
+      <button class="btn" style="margin-top:0" onclick="generate()">↻ ${t.newSeed}</button>
+      <button class="btn secondary" style="margin-top:0" onclick="copyWod()">📋 ${t.export}</button>
+    </div>
+  `;
+}
+
+function copyWod(){
+  if(!lastWod)return;const w=lastWod,t=I18N[LANG];
+  let txt=`${t.goals[w.goal]} — ${FORMATS[w.fmt][LANG]} (${w.duration} ${t.min})\n${w.structure.detail}\n\n`;
+  txt+=w.movesOut.map(o=>`- ${unitLabel(o.move,o.reps)} ${o.move[LANG]}`).join("\n");
+  navigator.clipboard.writeText(txt).then(()=>{alert(t.copied);});
+}
+
+/* init */
+fill();
+</script>
+</body>
+</html>
